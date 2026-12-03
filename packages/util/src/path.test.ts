@@ -55,6 +55,24 @@ describe("client paths", () => {
     expect(truncateMiddle("abcd", 10)).toBe("abcd")
     expect(truncateMiddle("a", 1)).toBe("a")
   })
+
+  test("truncation never cuts a supplementary character in half", () => {
+    for (const text of ["😀abc", "abc😀", "a😀b😀c", "😀😀😀"]) {
+      for (let limit = 1; limit <= text.length; limit++) {
+        const result = truncateMiddle(text, limit)
+        expect(result.isWellFormed()).toBe(true)
+        expect(result.length).toBeLessThanOrEqual(limit)
+      }
+    }
+    for (let limit = 1; limit <= 12; limit++) {
+      const result = getFilenameTruncated("/repo/😀abc😀.txt", limit)
+      expect(result.isWellFormed()).toBe(true)
+      expect(result.length).toBeLessThanOrEqual(limit)
+    }
+    expect(truncateMiddle("😀abc", 2)).toBe("…")
+    expect(truncateMiddle("abc😀", 3)).toBe("a…")
+    expect(getFilenameTruncated("/repo/😀abc.txt", 6)).toBe("….txt")
+  })
 })
 
 describe("encodeFilePath", () => {
